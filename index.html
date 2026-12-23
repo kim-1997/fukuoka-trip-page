@@ -902,6 +902,7 @@ a.tel { display: inline-block; font: 600 12.5px var(--font-mono); padding: 0 6px
   function distM(k) { var g = GEO[k]; if (!g) return null; var R = 6371000, d2r = Math.PI / 180, dl = (g[0] - HOTEL[0]) * d2r, dn = (g[1] - HOTEL[1]) * d2r, a = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(HOTEL[0] * d2r) * Math.cos(g[0] * d2r) * Math.sin(dn / 2) * Math.sin(dn / 2); return 2 * R * Math.asin(Math.sqrt(a)); }
   function distTxt(k) { var m = distM(k); if (m == null) return ''; var km = m < 1000 ? Math.round(m / 10) * 10 + 'm' : (m / 1000).toFixed(1) + 'km'; var w = Math.round(m * 1.3 / 80); return '숙소에서 직선 ' + km + (m > 2500 ? ' · 지하철·택시 권장' : ' · 도보 약 ' + w + '분'); }
   var TBD = ['12/31 목', '1/1 금', '1/2 토', '1/3 일'];
+  function plo(p) { return /이하/.test(p) ? 0 : parseInt(String(p).replace(/,/g, ''), 10); }
   function budTag(p) { var lo = /이하/.test(p) ? 0 : parseInt(String(p).replace(/,/g, ''), 10); var k = lo < 2000 ? [1, '가벼움'] : lo < 5000 ? [2, '보통'] : lo < 8000 ? [3, '조금 높음'] : [4, '비싼 편']; return ' <span class="bud b' + k[0] + '">' + k[1] + '</span>'; }
   function whyNot(t, c, TB) {
     var all = TB.filter(function (x) { return x[0] === c; });
@@ -931,12 +932,12 @@ a.tel { display: inline-block; font: 600 12.5px var(--font-mono); padding: 0 6px
       '<li><b>현지인 가게인지</b>는 가게마다 웹검색으로 웨이팅·한국인 후기를 찾아 표시했습니다. 대부분 근거를 못 찾았고, "정보 못 찾음"은 현지 가게라는 뜻이 아닙니다.</li>' +
       '<li>' + K.note + '</li></ul></details></header>';
     h += '<div class="eat-filter"><div class="eat-frow"><em>분류</em><div class="eat-chips" role="group" aria-label="분류">' + ['전체'].concat(TBCAT).map(function (c) { return '<button type="button" data-cat="' + c + '" class="' + (c === eatCat ? 'on' : '') + '">' + c + '</button>'; }).join('') + '</div></div>';
-    h += '<div class="eat-frow"><em>날짜</em><div class="eat-chips" role="group" aria-label="날짜">' + ['날짜 전체'].concat(TBD).map(function (c, i) { return '<button type="button" data-eday="' + i + '" class="' + (i === eatDay ? 'on' : '') + '">' + c + '</button>'; }).join('') + '</div></div><div class="eat-frow"><em>정렬</em><div class="eat-chips" role="group" aria-label="정렬"><button type="button" data-sort="rec" class="' + (eatSort === 'rec' ? 'on' : '') + '">추천순</button><button type="button" data-sort="dist" class="' + (eatSort === 'dist' ? 'on' : '') + '">숙소 가까운 순</button></div></div></div>';
+    h += '<div class="eat-frow"><em>날짜</em><div class="eat-chips" role="group" aria-label="날짜">' + ['날짜 전체'].concat(TBD).map(function (c, i) { return '<button type="button" data-eday="' + i + '" class="' + (i === eatDay ? 'on' : '') + '">' + c + '</button>'; }).join('') + '</div></div><div class="eat-frow"><em>정렬</em><div class="eat-chips" role="group" aria-label="정렬"><button type="button" data-sort="rec" class="' + (eatSort === 'rec' ? 'on' : '') + '">추천순</button><button type="button" data-sort="dist" class="' + (eatSort === 'dist' ? 'on' : '') + '">숙소 가까운 순</button><button type="button" data-sort="pl" class="' + (eatSort === 'pl' ? 'on' : '') + '">가격 낮은 순</button><button type="button" data-sort="ph" class="' + (eatSort === 'ph' ? 'on' : '') + '">가격 높은 순</button></div></div></div>';
     TBCAT.forEach(function (c) {
       if (eatCat !== '전체' && eatCat !== c) return;
       var L = TB.filter(function (t) { return t[0] === c && (!eatDay || (t[11][eatDay - 1] !== 'x')); });
       var rk = function (t) { var a = TOP3[c]; for (var q = 0; q < a.length; q++) if (t[1] === a[q][0]) return q; return -1; };
-      L = L.map(function (t, n) { var r = rk(t); return [t, r < 0 ? 9 : r, n]; }).sort(function (x, y) { if (eatSort === 'dist') { var dx = distM(x[0][6]), dy = distM(y[0][6]); return ((dx == null ? 1e9 : dx) - (dy == null ? 1e9 : dy)) || (x[2] - y[2]); } return (x[1] - y[1]) || (x[2] - y[2]); }).map(function (x) { return x[0]; });
+      L = L.map(function (t, n) { var r = rk(t); return [t, r < 0 ? 9 : r, n]; }).sort(function (x, y) { if (eatSort === 'dist') { var dx = distM(x[0][6]), dy = distM(y[0][6]); return ((dx == null ? 1e9 : dx) - (dy == null ? 1e9 : dy)) || (x[2] - y[2]); } if (eatSort === 'pl' || eatSort === 'ph') { var px = plo(x[0][4]), py = plo(y[0][4]); return (eatSort === 'pl' ? px - py : py - px) || (y[0][2] - x[0][2]); } return (x[1] - y[1]) || (x[2] - y[2]); }).map(function (x) { return x[0]; });
       if (!L.length) return;
       h += '<h3 class="eat-cat">' + c + ' <span>' + L.length + '곳</span></h3>';
       L.forEach(function (t) {
